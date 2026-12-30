@@ -1,0 +1,265 @@
+# Theme System
+
+COUI provides a complete theme system that allows you to easily maintain a consistent design style
+throughout your application. The theme system consists of color schemes and text styles.
+
+## Using COUITheme
+
+Use `ThemeController` to control the color scheme mode, then wrap your content with `COUITheme`:
+
+```kotlin
+@Composable
+fun App() {
+    // Available modes: System, Light, Dark, MonetSystem, MonetLight, MonetDark
+    val controller = remember { ThemeController(ColorSchemeMode.System) }
+    COUITheme(controller = controller) { /* Content */ }
+}
+```
+
+`ColorSchemeMode.System` / `ColorSchemeMode.MonetSystem` automatically follows the system's dark mode.
+
+### Specific Modes
+
+- **Dynamic Colors (Monet)**
+
+  Use `ThemeController` with `Monet` modes to enable dynamic colors.
+  - If `keyColor` is provided, colors are generated from this seed color.
+  - If `keyColor` is `null` (default), it attempts to use the system's wallpaper colors (Android "Material You").
+
+  ```kotlin
+  @Composable
+  fun AppWithMonet() {
+      val controller = remember {
+          ThemeController(
+              ColorSchemeMode.MonetSystem, // or MonetLight, MonetDark
+              // keyColor = Color(0xFF3482FF) // Optional: Custom seed color
+          )
+      }
+      COUITheme(controller = controller) { /* Content */ }
+  }
+  ```
+
+- **Palette Style and Color Spec**
+
+  You can customize the palette style and color specification used by Monet color generation via `paletteStyle` and `colorSpec`:
+
+  ```kotlin
+  val controller = remember {
+      ThemeController(
+          ColorSchemeMode.MonetSystem,
+          keyColor = Color(0xFF3482FF),
+          paletteStyle = ThemePaletteStyle.Vibrant,
+          colorSpec = ThemeColorSpec.Spec2025
+      )
+  }
+  COUITheme(controller = controller) { /* Content */ }
+  ```
+
+  ::: tip
+  `ThemeColorSpec.Spec2025` is only supported by `TonalSpot`, `Neutral`, `Vibrant`, and `Expressive` palette styles. For other styles, it gracefully falls back to `Spec2021`.
+  :::
+
+- **Manual Dark Mode Control**
+
+  Use the `isDark` parameter to explicitly control the dark state, overriding the system setting.
+
+  ```kotlin
+  val controller = remember {
+      ThemeController(
+          ColorSchemeMode.System,
+          isDark = true // Force dark mode
+      )
+  }
+  ```
+
+- **Custom Color Schemes**
+
+  You can provide custom `lightColors` and `darkColors` directly to the `ThemeController`.
+
+  ```kotlin
+  val controller = remember {
+      ThemeController(
+          ColorSchemeMode.System,
+          lightColors = myLightColors,
+          darkColors = myDarkColors
+      )
+  }
+  ```
+
+- **Direct Usage**
+
+  Provide a color scheme directly to `COUITheme(colors = ...)` for full customization without a controller:
+
+  ```kotlin
+  @Composable
+  fun AppWithColors() {
+      val colors = lightColorScheme() // or darkColorScheme()
+      COUITheme(colors = colors) { /* Content */ }
+  }
+  ```
+
+## ThemeController
+
+The `ThemeController` manages the current color scheme of the COUI theme.
+
+### ThemeController Properties
+
+| Property Name | Type | Description | Default Value |
+| --- | --- | --- | --- |
+| colorSchemeMode | ColorSchemeMode | The color scheme mode | ColorSchemeMode.System |
+| lightColors | Colors | Light color scheme | lightColorScheme() |
+| darkColors | Colors | Dark color scheme | darkColorScheme() |
+| keyColor | Color? | Seed color for dynamic color generation. `null` uses system wallpaper colors | null |
+| colorSpec | ThemeColorSpec | Material color specification version | ThemeColorSpec.Spec2021 |
+| paletteStyle | ThemePaletteStyle | Palette style for dynamic color generation | ThemePaletteStyle.TonalSpot |
+| isDark | Boolean? | Override system dark mode. `null` follows system | null |
+
+### ColorSchemeMode
+
+| Value | Description |
+| --- | --- |
+| System | Follows system light/dark setting |
+| Light | Forces light mode |
+| Dark | Forces dark mode |
+| MonetSystem | Dynamic colors, follows system light/dark |
+| MonetLight | Dynamic colors, forces light mode |
+| MonetDark | Dynamic colors, forces dark mode |
+
+### ThemePaletteStyle
+
+| Value | Spec2025 Support | Description |
+| --- | --- | --- |
+| TonalSpot | Yes | Default Material You style with balanced tonal variations |
+| Neutral | Yes | Muted, low-chroma palette |
+| Vibrant | Yes | High-chroma, vivid palette |
+| Expressive | Yes | Bold and artistic palette with creative color shifts |
+| Rainbow | No | Broad spectrum of hues |
+| FruitSalad | No | Playful, multi-hue palette |
+| Monochrome | No | Single-hue grayscale palette |
+| Fidelity | No | Closely matches the seed color |
+| Content | No | Derived from content colors for maximum accuracy |
+
+### ThemeColorSpec
+
+| Value | Description |
+| --- | --- |
+| Spec2021 | Original Material Design 3 color specification |
+| Spec2025 | Updated 2025 color specification (only supported by TonalSpot, Neutral, Vibrant, Expressive) |
+
+## COUITheme Object
+
+Access the current theme values through the `COUITheme` object:
+
+```kotlin
+val colors = COUITheme.colorScheme
+val textStyles = COUITheme.textStyles
+val dimens = COUITheme.dimens
+val mode = COUITheme.colorSchemeMode
+val isDynamic = COUITheme.isDynamicColor
+```
+
+| Property | Type | Description |
+| --- | --- | --- |
+| colorScheme | Colors | Current color scheme |
+| textStyles | TextStyles | Current text styles |
+| dimens | Dimens | Current component metrics |
+| colorSchemeMode | ColorSchemeMode? | Current color scheme mode (null if using direct `colors` overload) |
+| isDynamicColor | Boolean | Whether the current mode is a Monet dynamic color mode |
+
+## Customizing the Theme
+
+You can customize the theme in the following ways:
+
+- Select a color scheme mode via `ThemeController(ColorSchemeMode.*)`.
+- Opt into dynamic colors via `MonetSystem` / `MonetLight` / `MonetDark`.
+- Choose a palette style via `paletteStyle` and a color spec via `colorSpec`.
+- Override text styles by passing `textStyles`:
+
+```kotlin
+val customTextStyles = defaultTextStyles(
+    title1 = TextStyle(
+        fontSize = 36.sp,
+        fontWeight = FontWeight.Bold
+    ),
+    // Other text styles...
+)
+
+val controller = remember { ThemeController(ColorSchemeMode.Light) }
+COUITheme(
+    controller = controller,
+    textStyles = customTextStyles
+) {
+    // Your application content
+}
+```
+
+## Customizing Metrics
+
+Colors and text styles are not the only things a theme carries. `COUITheme` also provides `Dimens`,
+the metrics a component falls back to when you do not pass its size arguments explicitly.
+
+```kotlin
+val stock = Dimens()
+val dimens = stock.copy(
+    // A 48dp, 16dp-corner regular button instead of the stock 44dp capsule.
+    button = stock.button.copy(
+        regular = stock.button.regular.copy(minHeight = 48.dp, cornerRadius = 16.dp),
+    ),
+    card = CardDimens(cornerRadius = 20.dp, insideMargin = PaddingValues(20.dp)),
+    chip = stock.chip.copy(minHeight = 36.dp),
+    textField = stock.textField.copy(cornerRadius = 14.dp),
+)
+
+COUITheme(controller = controller, dimens = dimens) {
+    App()
+}
+```
+
+`Dimens()` reproduces the stock ColorOS metrics: every field defaults to the matching `XxxDefaults`
+constant, so introducing the theme moves nothing.
+
+An argument passed to a component still wins over the theme:
+
+```kotlin
+COUITheme(dimens = dimens) {
+    // 40dp: the explicit argument beats the theme's 48dp.
+    Button(onClick = {}, minHeight = 40.dp) { Text("Cancel") }
+}
+```
+
+A nested `COUITheme` inherits the metrics of the theme around it, so a sub-theme that only changes
+colors keeps the outer metrics. To override metrics for one screen without touching colors or text
+styles, wrap that screen in `ProvideCOUIDimens`:
+
+```kotlin
+COUITheme(controller = controller) {
+    App()
+    ProvideCOUIDimens(dimens) {
+        CompactScreen()
+    }
+}
+```
+
+| Group | Fields | Read by |
+| --- | --- | --- |
+| `button` | `regular` / `small` / `tiny`, each with `minWidth`, `minHeight`, `cornerRadius`, `insideMargin` | `Button`, `TextButton` |
+| `card` | `cornerRadius`, `insideMargin` | `Card` |
+| `chip` | `cornerRadius`, `minWidth`, `minHeight`, `maxWidth`, `insideMargin` | `Chip` |
+| `textField` | `cornerRadius`, `rectangleInsideMargin`, `lineInsideMargin`, `noneInsideMargin` | `TextField` |
+
+Components that are not in this table keep their `XxxDefaults` constants; pass their size arguments
+directly to change them.
+
+## Follow System Dark Mode
+
+Following the system's dark mode is built-in. Use `ColorSchemeMode.System`:
+
+```kotlin
+@Composable
+fun MyApp() {
+    val controller = remember { ThemeController(ColorSchemeMode.System) }
+    COUITheme(controller = controller) {
+        // Application content
+    }
+}
+```

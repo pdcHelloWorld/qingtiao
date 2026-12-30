@@ -1,0 +1,30 @@
+// Copyright 2025, compose-coui-ui contributors
+// SPDX-License-Identifier: Apache-2.0
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import coui17.Coui17App
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.AppKit.NSApplication
+import platform.AppKit.NSApplicationActivationPolicy
+import platform.AppKit.NSApplicationDelegateProtocol
+import platform.CoreGraphics.CGSizeMake
+import platform.darwin.NSObject
+
+@OptIn(ExperimentalForeignApi::class)
+fun main() {
+    val nsApplication = NSApplication.sharedApplication()
+    nsApplication.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)
+    nsApplication.delegate =
+        object : NSObject(), NSApplicationDelegateProtocol {
+            override fun applicationShouldTerminateAfterLastWindowClosed(sender: NSApplication): Boolean = true
+        }
+    Window(
+        title = "COUI 17",
+        size = DpSize(420.dp, 840.dp),
+    ) {
+        window.minSize = CGSizeMake(300.0, 600.0)
+        Coui17App()
+    }
+    nsApplication.run()
+}

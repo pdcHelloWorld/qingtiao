@@ -1,0 +1,171 @@
+---
+title: WindowListPopup
+requiresScaffoldHost: false
+prerequisites:
+  - 可以在任何地方使用，不需要 `Scaffold` 或 `COUIPopupHost`
+  - 在窗口层级渲染
+hostComponent: None
+popupHost: None
+---
+
+# WindowListPopup
+
+`WindowListPopup` 是一个基于 `Dialog` 在窗口层级渲染的弹出列表组件。与 `OverlayListPopup` 不同，它不需要 `Scaffold` 或 `COUIPopupHost`。
+
+菜单支持整体拖动形变和松手回弹，并与 `ListPopupColumn` 行高亮联动。Dialog 宿主使用实色背景；ColorOS 17 玻璃、渐变边缘和触摸光效请在提供 `LocalBackdrop` 的 `Scaffold` 内使用 `OverlayListPopup`。退出开始时立即禁用菜单项。
+
+<div style="position: relative; height: 250px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
+    <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=windowListPopup" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
+
+::: tip 提示
+该组件不依赖 `Scaffold`，可在任意 Composable 作用域中使用。
+:::
+
+## 引入
+
+```kotlin
+import io.github.suqi8.coui.kmp.window.WindowListPopup
+import io.github.suqi8.coui.kmp.basic.ListPopupColumn
+```
+
+## 基本用法
+
+WindowListPopup 组件可用于在没有 `Scaffold` 的情况下创建下拉菜单：
+
+```kotlin
+var showPopup by remember { mutableStateOf(false) }
+var selectedIndex by remember { mutableStateOf(0) }
+val items = listOf("选项 1", "选项 2", "选项 3")
+
+Box {
+    TextButton(
+        text = "点击显示菜单",
+        onClick = { showPopup = true }
+    )
+    WindowListPopup(
+        show = showPopup,
+        alignment = PopupPositionProvider.Align.Start,
+        onDismissRequest = { showPopup = false }
+    ) {
+        val dismiss = LocalDismissState.current
+        ListPopupColumn {
+            items.forEachIndexed { index, string ->
+                DropdownImpl(
+                    text = string,
+                    optionSize = items.size,
+                    isSelected = selectedIndex == index,
+                    index = index,
+                    onSelectedIndexChange = {
+                        selectedIndex = index
+                        dismiss?.invoke()
+                    }
+                )
+            }
+        }
+    }
+}
+```
+
+## 避让底部栏
+
+与 ColorOS 的弹出菜单一致，列表弹窗除了始终与系统导航栏保持 32dp 外，还会与 `BottomFloatingNavigationBar`、`BottomFloatingAccessoryNavigationBar`、`BottomFloatingToolbar` 和 `NavigationBar` 保持至少 8dp 的间距。自定义底部栏可以用 `Modifier.popupBottomBarrier()` 获得同样的避让：
+
+```kotlin
+Row(
+    modifier = Modifier
+        .fillMaxWidth()
+        .popupBottomBarrier() // 间距默认为 PopupBarrierDefaults.GapToNavigationView（8.dp）
+) {
+    // 自定义底部栏内容
+}
+```
+
+只有窗口高度超过 `PopupBarrierDefaults.MinWindowHeightToApply`（360dp）时才会避让；从对话框或底部面板中弹出的列表不会避让页面上的底部栏，因为对话框已经盖住了它们。
+
+## 属性
+
+### WindowListPopup 属性
+
+| 属性名                | 类型                        | 说明                                 | 默认值                                     |
+| --------------------- | --------------------------- | ------------------------------------ | ------------------------------------------ |
+| show                  | Boolean                     | 是否显示弹窗                         | -                                          |
+| popupModifier         | Modifier                    | 应用于弹窗容器的修饰符               | Modifier                                   |
+| popupPositionProvider | PopupPositionProvider       | 提供弹窗的位置计算逻辑               | ListPopupDefaults.DropdownPositionProvider |
+| alignment             | PopupPositionProvider.Align | 指定弹窗相对于锚点的对齐方式         | PopupPositionProvider.Align.Start          |
+| enableWindowDim       | Boolean                     | 是否在弹窗显示时使背景变暗           | true                                       |
+| onDismissRequest      | (() -> Unit)?               | 当用户请求关闭（例如点击外部）时触发 | null                                       |
+| onDismissFinished     | (() -> Unit)?               | 关闭动画完成后调用；若关闭过程被中途取消（例如 `show` 被设回 true），则不会触发 | null    |
+| maxHeight             | Dp?                         | 弹窗内容的最大高度                   | null                                       |
+| minWidth              | Dp                          | 弹窗内容的最小宽度                   | ListPopupDefaults.MinWidth                 |
+| content               | @Composable () -> Unit      | 要在弹窗内显示的内容                 | -                                          |
+
+### ListPopupColumn 属性
+
+| 属性名  | 类型                   | 说明                   | 默认值 |
+| ------- | ---------------------- | ---------------------- | ------ |
+| content | @Composable () -> Unit | 要在列内显示的列表内容 | -      |
+
+### DropdownImpl
+
+`DropdownImpl` 可作为 `ListPopupColumn` 内的标准选项行使用。设置 `enabled = false` 可以禁用某一行；禁用行不可点击，并使用禁用文本颜色。
+
+```kotlin
+DropdownImpl(
+    text = "禁用选项",
+    optionSize = items.size,
+    isSelected = false,
+    index = 1,
+    enabled = false,
+    onSelectedIndexChange = {}
+)
+```
+
+| 属性名                | 类型          | 说明               | 默认值                            |
+| --------------------- | ------------- | ------------------ | --------------------------------- |
+| text                  | String        | 选项显示文本       | -                                 |
+| optionSize            | Int           | 选项总数           | -                                 |
+| isSelected            | Boolean       | 此选项是否被选中   | -                                 |
+| index                 | Int           | 此选项的索引       | -                                 |
+| dropdownColors        | DropdownColors | 选项颜色配置      | DropdownDefaults.dropdownColors() |
+| enabled               | Boolean       | 此选项是否可点击   | true                              |
+| dialogMode            | Boolean       | 使用对话框样式的行高与内边距，而非弹窗样式 | false             |
+| onSelectedIndexChange | (Int) -> Unit | 点击此选项时的回调 | -                                 |
+
+`DropdownImpl` 还提供接收完整 `DropdownItem`（代替 `text`）的重载，用于显示带图标或摘要的行。它额外接受 `hasSubmenu`（渲染尾部 chevron 箭头）以及 `isFirst` / `isLast`（控制首/末行更大的边缘内边距，默认分别为 `index == 0` 与 `index == optionSize - 1`）；`enabled` 默认为 `item.enabled`。
+
+```kotlin
+DropdownImpl(
+    item = DropdownItem(
+        text = "Copy",
+        summary = "Copy to clipboard",
+    ),
+    optionSize = items.size,
+    isSelected = false,
+    index = 0,
+    onSelectedIndexChange = { /* handle click */ }
+)
+```
+
+### PopupPositionProvider.Align
+
+| 值          | 说明                         |
+| ----------- | ---------------------------- |
+| Start       | 将弹窗对齐到锚点的起始端     |
+| End         | 将弹窗对齐到锚点的结束端     |
+| TopStart    | 将弹窗对齐到锚点的顶部起始端 |
+| TopEnd      | 将弹窗对齐到锚点的顶部结束端 |
+| BottomStart | 将弹窗对齐到锚点的底部起始端 |
+| BottomEnd   | 将弹窗对齐到锚点的底部结束端 |
+
+### LocalDismissState
+
+提供一个 `(() -> Unit)?` 函数，用于从内容内部关闭当前弹窗。这是所有弹出组件提供的统一关闭状态。
+
+```kotlin
+val dismiss = LocalDismissState.current
+TextButton(
+    text = "关闭",
+    onClick = { dismiss?.invoke() }
+)
+```
